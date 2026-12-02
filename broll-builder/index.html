@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>B-Roll Prompt Builder</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&family=Playfair+Display:ital,wght@0,800;0,900;1,800&display=swap">
+<style>
+/* Layout: one centered card-free column; a question at a time, big tappable answers, prompts land on an espresso "card" with copy buttons */
+:root {
+  --bg: #FBF3EE; --fg: #1E1714; --muted: #6B5A50; --card: #FFFFFF; --line: #E6D5C3;
+  --tint: #F9DADB; --pink: #E6197E; --orange: #F26B21;
+  --ink: #1E1714; --ink-fg: #FBF3EE; --ink-label: #F9DADB;
+  --display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --body: "Outfit", "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1E1714; --fg: #FBF3EE; --muted: #CDBBAE; --card: #2A201C; --line: #42342D;
+    --tint: #3A2228; --ink: #2E2420; --ink-fg: #FBF3EE; --ink-label: #F9DADB; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1E1714; --fg: #FBF3EE; --muted: #CDBBAE; --card: #2A201C; --line: #42342D;
+  --tint: #3A2228; --ink: #2E2420; --ink-fg: #FBF3EE; --ink-label: #F9DADB; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 17px; line-height: 1.6; }
+.wrap {
+  max-width: 720px; margin: 0 auto; padding-block: 2.6rem 3rem;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+h1, h2 { font-family: var(--display); font-weight: 900; line-height: 1.1; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.5rem, 10vw, 3.8rem); }
+h2 { font-size: clamp(1.7rem, 6.5vw, 2.2rem); }
+h1 em, h2 em { font-style: italic; font-weight: 800; color: var(--pink); }
+p { margin: 0; }
+.eyebrow { font-weight: 700; font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+.underline { position: relative; display: inline-block; white-space: nowrap; }
+.underline svg { position: absolute; left: -2%; bottom: -0.16em; width: 104%; height: 0.32em; overflow: visible; }
+
+header.hero { display: grid; gap: 1rem; padding-bottom: 1.6rem; }
+.lede { font-size: 1.12rem; max-width: 40ch; color: var(--fg); }
+
+.progress { display: flex; gap: 6px; padding-block: 1.2rem 0.4rem; border-top: 2px solid var(--orange); }
+.progress i { flex: 1; height: 6px; border-radius: 999px; background: var(--line); transition: background .25s; }
+.progress i.done { background: var(--pink); }
+.progress i.now { background: var(--fg); }
+
+#stage { display: grid; gap: 1.3rem; padding-top: 1.2rem; }
+.step-label { font-weight: 700; font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--pink); }
+.hint { color: var(--muted); font-size: 0.95rem; max-width: 52ch; }
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+.grid.one { grid-template-columns: 1fr; }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+.opt {
+  min-width: 0; font: inherit; text-align: left; cursor: pointer; color: var(--fg);
+  background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 0.9rem 1rem;
+  display: grid; gap: 0.15rem; transition: border-color .15s, box-shadow .15s;
+}
+.opt:hover { border-color: var(--pink); }
+.opt:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.opt[aria-pressed="true"] { border-color: var(--pink); box-shadow: inset 0 0 0 1.5px var(--pink); background: var(--tint); }
+.opt .t { font-weight: 700; font-size: 1rem; }
+.opt .d { font-size: 0.9rem; color: var(--muted); line-height: 1.4; }
+
+.field { display: grid; gap: 0.4rem; }
+.field label { font-weight: 700; font-size: 0.98rem; }
+.field input {
+  font: inherit; color: var(--fg); background: var(--card); border: 1.5px solid var(--line); border-radius: 12px;
+  padding: 0.85rem 1rem; width: 100%;
+}
+.field input:focus { outline: none; border-color: var(--pink); }
+.field small { color: var(--muted); font-size: 0.88rem; }
+
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 0.6rem; }
+.btn {
+  font: inherit; font-weight: 700; font-size: 0.98rem; cursor: pointer; border-radius: 999px; padding: 0.8rem 1.5rem; border: 0;
+}
+.btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.back { background: transparent; color: var(--muted); padding-inline: 0.4rem; }
+.back:disabled { opacity: 0.35; cursor: default; }
+.next { background: var(--line); color: var(--muted); cursor: not-allowed; }
+.next.on { background: var(--pink); color: #FFFFFF; cursor: pointer; }
+.next.on:hover { background: #C8106A; }
+
+/* Result */
+.summary { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.summary span { font-size: 0.85rem; font-weight: 500; background: var(--tint); border-radius: 999px; padding: 0.25rem 0.7rem; }
+.before { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem 1.2rem; display: grid; gap: 0.6rem; }
+.before ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; }
+.before ol li::marker { color: var(--orange); font-weight: 700; }
+.lbl { font-weight: 700; font-size: 0.75rem; letter-spacing: 0.18em; text-transform: uppercase; }
+.pbox { background: var(--ink); color: var(--ink-fg); border-radius: 16px; padding: 1.2rem 1.2rem 1.3rem; display: grid; gap: 0.9rem; }
+.pbox .lbl { color: var(--ink-label); }
+.pbox .tool { font-size: 0.9rem; opacity: 0.8; margin-top: -0.5rem; }
+.pbox pre {
+  margin: 0; font-family: var(--body); font-size: 0.95rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere;
+  background: rgba(255,255,255,0.06); border-radius: 10px; padding: 0.9rem 1rem; max-height: 22rem; overflow: auto;
+}
+.copy { justify-self: start; background: var(--orange); color: #1E1714; }
+.copy.ok { background: #FBF3EE; }
+.tips { display: grid; gap: 0.5rem; }
+.tips ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; color: var(--muted); }
+.again-row { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+.ghost { background: transparent; color: var(--fg); border: 1.5px solid var(--fg); }
+.ghost:hover { border-color: var(--pink); color: var(--pink); }
+
+footer { margin-top: 3rem; padding-top: 1.2rem; border-top: 2px solid var(--orange); display: grid; gap: 0.3rem; }
+footer .caps { font-weight: 500; font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">Your B-roll, made with AI</p>
+    <h1>Build your <span class="underline"><em>B-roll</em><svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7 C 20 2, 35 11, 52 6 S 82 3, 98 7" fill="none" stroke="#F26B21" stroke-width="4.5" stroke-linecap="round"/><circle cx="98" cy="7" r="3.2" fill="#F26B21"/></svg></span></h1>
+    <p class="lede">Answer a few quick questions about your real life and business. You'll get a photo prompt and a matching motion prompt, ready to paste. No camera skills needed.</p>
+  </header>
+
+  <div class="progress" id="progress" aria-hidden="true"></div>
+  <main id="stage" aria-live="polite"></main>
+
+  <footer>
+    <p class="caps">Practical AI. More human time.</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  // ---------- answer options ----------
+  var WHO = [
+    { v: 'woman', t: 'Me, a woman', d: 'Prompts use she / her' },
+    { v: 'man', t: 'Me, a man', d: 'Prompts use he / him' },
+    { v: 'none', t: 'No person', d: 'Just the scene, hands or details' }
+  ];
+
+  var SETTING = [
+    { v: 'studio', t: 'My studio or salon', d: 'Where clients come to you', s: 'a small, tidy studio or treatment room where clients are seen, with the tools of the trade neatly in view' },
+    { v: 'office', t: 'Home office', d: 'Desk, shelves, a window', s: 'a bright home office with a simple desk, a few books and a plant, daylight from a window to one side' },
+    { v: 'kitchen', t: 'Home kitchen', d: 'Counter, coffee, morning light', s: 'a lived-in home kitchen with a clean counter, morning light falling across it' },
+    { v: 'cafe', t: 'Coffee shop', d: 'Table by the window', s: 'a neighborhood coffee shop, a small table by the front window, soft chatter blurred behind' },
+    { v: 'city', t: 'City sidewalk', d: 'Storefronts and streets', s: 'a city sidewalk lined with storefronts, buildings rising softly out of focus behind' },
+    { v: 'garden', t: 'Park or garden', d: 'Trees, greenery, a bench', s: 'a green park or garden path with trees, dappled light and a wooden bench nearby' },
+    { v: 'water', t: 'Beach or waterfront', d: 'Sand, boardwalk, open sky', s: 'a waterfront boardwalk at the edge of the beach, water and open sky in the background' },
+    { v: 'car', t: 'In the car', d: 'Driver seat, on the way', s: 'the front seat of a parked car, dashboard and wheel in frame, the street soft beyond the windshield' }
+  ];
+
+  // {S} = She/He, {s} = she/he, {p} = her/his
+  var ACTION = [
+    { v: 'craft', t: 'Doing my craft', tn: 'Tools of my craft',
+      s: '{S} is mid-task on the work {s} is known for, hands busy, eyes focused, a small natural smile',
+      sn: 'the tools of the trade laid out mid-use on a clean surface, as if someone just stepped away',
+      a: 'Small, careful hand movements as the work continues, a natural blink, a slight shift of weight.',
+      an: 'A gentle shift of light across the tools and a slow, steady push in of a few centimeters.' },
+    { v: 'client', t: 'With a client', tn: 'Client chair, ready',
+      s: '{S} is talking warmly with a client across a small table, the client seen from behind and softly out of focus',
+      sn: 'an empty client chair and a small table set and ready, a glass of water waiting',
+      a: 'A light laugh and a small nod while listening, natural hand gestures, the client barely moving.',
+      an: 'Soft light drifting across the empty chair, a faint ripple in the glass of water.' },
+    { v: 'laptop', t: 'On my laptop', tn: 'Laptop and coffee',
+      s: '{S} is typing on an open laptop, {p} coffee cup within reach, eyes on the screen',
+      sn: 'an open laptop mid-use with a coffee cup beside it, a notebook and pen nearby',
+      a: 'Light typing, a slow blink, a glance away from the screen and back.',
+      an: 'A slow curl of steam from the cup and a faint shift of light across the keys.' },
+    { v: 'coffee', t: 'Sipping coffee', tn: 'Coffee and steam',
+      s: '{S} is holding a warm cup in both hands, mid-sip, looking off to the side',
+      sn: 'a ceramic cup on the table with steam rising, a folded napkin beside it',
+      a: 'A slow, natural sip, steam rising from the cup, a relaxed exhale.',
+      an: 'Steam rising slowly from the cup, the only movement in the frame.' },
+    { v: 'journal', t: 'Writing or planning', tn: 'Open planner',
+      s: '{S} is writing in a notebook or planner, pen moving, head tilted slightly down',
+      sn: 'an open planner with handwritten notes and a pen resting across the page',
+      a: 'The pen moving across the page in short strokes, a pause to think, then writing again.',
+      an: 'A page lifting slightly as if moved by air, soft light shifting across the paper.' },
+    { v: 'phone', t: 'On my phone', tn: 'Phone on the table',
+      s: '{S} is reading something on {p} phone and smiling at it, relaxed posture',
+      sn: 'a phone face down on the table beside keys and a cup, everyday and unstaged',
+      a: 'A thumb scroll, a small smile, a natural look up from the screen.',
+      an: 'A soft light change across the table, everything else still.' },
+    { v: 'walk', t: 'Walking', tn: 'An open path',
+      s: '{S} is walking at an easy pace, relaxed and confident, looking slightly off camera',
+      sn: 'an empty path leading forward, light and shadow falling across the ground',
+      a: 'A steady, unhurried walk with natural arm swing and slight hair movement.',
+      an: 'A slow glide forward along the path with a soft shift of light.' },
+    { v: 'setup', t: 'Setting up for the day', tn: 'Products on display',
+      s: '{S} is arranging products or tools on a table, getting ready for the day',
+      sn: 'products and tools neatly arranged on a table, ready for the day',
+      a: 'Hands placing one item and adjusting another, a natural, unhurried rhythm.',
+      an: 'A slow slide past the products, soft highlights moving across them.' }
+  ];
+
+  var LIGHT = [
+    { v: 'morning', t: 'Morning light', d: 'Fresh, soft and clean', s: 'soft early-morning daylight' },
+    { v: 'day', t: 'Bright daytime', d: 'Clear and even', s: 'bright, even daytime light' },
+    { v: 'golden', t: 'Golden hour', d: 'Warm, late-afternoon glow', s: 'warm golden-hour light, low in the sky' },
+    { v: 'evening', t: 'Cozy evening', d: 'Lamps on, warm and calm', s: 'a cozy evening glow from warm lamps' }
+  ];
+
+  var VIBE = [
+    { v: 'warm', t: 'Warm and inviting', s: 'warm and inviting, honey tones and soft natural textures' },
+    { v: 'airy', t: 'Bright and airy', s: 'bright and airy, soft whites and creams, lots of breathing room' },
+    { v: 'bold', t: 'Bold and colorful', s: 'bold and joyful, with pops of hot pink and orange in the props or decor' },
+    { v: 'minimal', t: 'Clean and minimal', s: 'clean and minimal, uncluttered frame, calm neutral palette' },
+    { v: 'elegant', t: 'Moody and elegant', s: 'moody and elegant, deeper shadows with warm highlights' },
+    { v: 'fresh', t: 'Fresh and natural', s: 'fresh and natural, greenery, linen and wood' }
+  ];
+
+  var WARDROBE = {
+    woman: [
+      { v: 'blazer', t: 'Blazer and jeans', s: 'a tailored blazer over a simple tee with straight-leg jeans' },
+      { v: 'tee', t: 'White tee and denim', s: 'a fitted white tee with medium-wash denim' },
+      { v: 'trousers', t: 'Blouse and wide-leg trousers', s: 'a modern blouse tucked into wide-leg trousers' },
+      { v: 'linen', t: 'Relaxed linen', s: 'a relaxed linen set in a soft neutral' },
+      { v: 'knit', t: 'Cozy knit', s: 'a soft oversized knit sweater with easy trousers' },
+      { v: 'ath', t: 'Athleisure', s: 'a matching athleisure set, fitted and clean' }
+    ],
+    man: [
+      { v: 'blazer', t: 'Blazer and tee', s: 'an unstructured blazer over a plain tee with dark jeans' },
+      { v: 'tee', t: 'White tee and denim', s: 'a well-fitted white tee with medium-wash denim' },
+      { v: 'button', t: 'Button-down and chinos', s: 'a casual button-down with rolled sleeves and chinos' },
+      { v: 'linen', t: 'Linen shirt', s: 'an open-collar linen shirt with relaxed trousers' },
+      { v: 'crew', t: 'Crewneck and joggers', s: 'a heavyweight crewneck with tailored joggers' },
+      { v: 'ath', t: 'Athleisure', s: 'a performance tee with training pants' }
+    ]
+  };
+
+  var HAIR = {
+    woman: [
+      { v: 'same', t: 'Like my photo', s: 'exactly as it appears in the reference photo, same color, length and texture' },
+      { v: 'down', t: 'Down and natural', s: 'worn down and natural, with its real color and texture' },
+      { v: 'sweep', t: 'Swept to one side', s: 'swept over one shoulder, soft and natural' },
+      { v: 'curls', t: 'Loose curls', s: 'in loose, soft curls' },
+      { v: 'pony', t: 'Ponytail', s: 'pulled back in an easy ponytail' },
+      { v: 'bun', t: 'Low bun', s: 'in a low, effortless bun with a few loose pieces' }
+    ],
+    man: [
+      { v: 'same', t: 'Like my photo', s: 'exactly as it appears in the reference photo, same color, length and texture' },
+      { v: 'fade', t: 'Short fade', s: 'in a clean, tapered fade' },
+      { v: 'crop', t: 'Textured crop', s: 'in a textured crop with natural movement on top' },
+      { v: 'curls', t: 'Curly and natural', s: 'worn natural with visible curl and texture' },
+      { v: 'locs', t: 'Locs or braids', s: 'in locs or braids pulled back from the face' },
+      { v: 'buzz', t: 'Buzz cut', s: 'in a close buzz cut' }
+    ]
+  };
+
+  var FORMAT = [
+    { v: '9:16', t: 'Tall 9:16', d: 'Reels, TikTok, Stories', s: '9:16 vertical, framed full screen for a phone' },
+    { v: '4:5', t: 'Portrait 4:5', d: 'Instagram and Facebook feed posts', s: '4:5 portrait, framed for a social feed' },
+    { v: '1:1', t: 'Square 1:1', d: 'Feed posts and ads', s: '1:1 square, subject centered with room around it' },
+    { v: '16:9', t: 'Wide 16:9', d: 'YouTube and your website', s: '16:9 widescreen, with space on one side for text' }
+  ];
+
+  // ---------- state ----------
+  var A = {};
+  var steps = [];
+  var i = 0;
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  var saved = store.get('broll-builder');
+  if (saved && typeof saved === 'object') A = saved;
+
+  function build() {
+    var person = A.who && A.who !== 'none';
+    steps = [
+      { k: 'who', q: "Who's in <em>the shot</em>?", hint: 'Pick "No person" for close-ups of hands, tools, products or places.', opts: WHO },
+      { k: 'about', q: 'Tell me about <em>you</em>', input: true },
+      { k: 'setting', q: 'Where are <em>we</em>?', opts: SETTING },
+      { k: 'action', q: person || !A.who ? 'What are you <em>doing</em>?' : "What's <em>in the frame</em>?", opts: ACTION, alt: !person && A.who === 'none' },
+      { k: 'light', q: 'What time of <em>day</em>?', opts: LIGHT },
+      { k: 'vibe', q: "What's the <em>vibe</em>?", opts: VIBE }
+    ];
+    if (person) {
+      steps.push({ k: 'wardrobe', q: 'What are you <em>wearing</em>?', opts: WARDROBE[A.who] });
+      steps.push({ k: 'hair', q: 'How is your <em>hair</em>?', opts: HAIR[A.who] });
+    }
+    steps.push({ k: 'format', q: 'Where will it <em>post</em>?', opts: FORMAT, one: true });
+  }
+  build();
+
+  function find(list, v) { for (var n = 0; n < list.length; n++) if (list[n].v === v) return list[n]; return null; }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  function progress(doneAll) {
+    var h = '';
+    for (var n = 0; n < steps.length; n++) h += '<i class="' + (doneAll || n < i ? 'done' : n === i ? 'now' : '') + '"></i>';
+    document.getElementById('progress').innerHTML = h;
+  }
+
+  function ready(s) {
+    if (s.input) return !!(A.biz && A.biz.trim() && A.place && A.place.trim());
+    var list = s.opts;
+    return !!(A[s.k] && find(list, A[s.k]));
+  }
+
+  function render() {
+    progress(false);
+    var s = steps[i], st = document.getElementById('stage'), h = '';
+    h += '<p class="step-label">Question ' + (i + 1) + ' of ' + steps.length + '</p>';
+    h += '<h2>' + s.q + '</h2>';
+    if (s.hint) h += '<p class="hint">' + s.hint + '</p>';
+    if (s.input) {
+      h += '<div class="field"><label for="biz">What do you do?</label><input id="biz" type="text" autocomplete="off" placeholder="e.g. lash artist, realtor, life coach" value="' + esc(A.biz || '') + '"><small>This adds small, believable details from your line of work.</small></div>';
+      h += '<div class="field"><label for="place">Where do you live?</label><input id="place" type="text" autocomplete="off" placeholder="e.g. Atlanta, Georgia" value="' + esc(A.place || '') + '"><small>City and state is plenty. It makes the background feel like your real world.</small></div>';
+    } else {
+      h += '<div class="grid' + (s.one ? ' one' : '') + '">';
+      s.opts.forEach(function (o) {
+        var title = (s.k === 'action' && A.who === 'none') ? o.tn : o.t;
+        h += '<button type="button" class="opt" data-v="' + o.v + '" aria-pressed="' + (A[s.k] === o.v) + '"><span class="t">' + title + '</span>' + (o.d ? '<span class="d">' + o.d + '</span>' : '') + '</button>';
+      });
+      h += '</div>';
+    }
+    var last = i === steps.length - 1;
+    h += '<div class="nav"><button type="button" class="btn back" id="bk"' + (i === 0 ? ' disabled' : '') + '>&larr; Back</button>';
+    h += '<button type="button" class="btn next" id="nx">' + (last ? 'Make my prompts' : 'Next &rarr;') + '</button></div>';
+    st.innerHTML = h;
+
+    var nx = document.getElementById('nx');
+    function sync() { nx.className = 'btn next' + (ready(s) ? ' on' : ''); nx.setAttribute('aria-disabled', String(!ready(s))); }
+    sync();
+
+    st.querySelectorAll('.opt').forEach(function (b) {
+      b.addEventListener('click', function () {
+        A[s.k] = b.getAttribute('data-v');
+        if (s.k === 'who') { A.wardrobe = null; A.hair = null; build(); }
+        st.querySelectorAll('.opt').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        store.set('broll-builder', A);
+        sync();
+      });
+    });
+    if (s.input) {
+      ['biz', 'place'].forEach(function (id) {
+        var el = document.getElementById(id);
+        el.addEventListener('input', function () { A[id] = el.value; store.set('broll-builder', A); sync(); });
+        el.addEventListener('keydown', function (e) { if (e.key === 'Enter') nx.click(); });
+      });
+    }
+    document.getElementById('bk').addEventListener('click', function () { if (i > 0) { i--; render(); top(); } });
+    nx.addEventListener('click', function () {
+      if (!ready(s)) return;
+      if (last) result(); else { i++; render(); }
+      top();
+    });
+  }
+
+  function top() { var p = document.getElementById('progress'); if (p.getBoundingClientRect().top < 0) p.scrollIntoView(); }
+
+  function prompts() {
+    var person = A.who !== 'none';
+    var S = A.who === 'woman' ? 'She' : 'He', s = A.who === 'woman' ? 'she' : 'he', p = A.who === 'woman' ? 'her' : 'his';
+    var noun = A.who === 'woman' ? 'She' : 'He';
+    var set = find(SETTING, A.setting), act = find(ACTION, A.action), lt = find(LIGHT, A.light), vb = find(VIBE, A.vibe), fm = find(FORMAT, A.format);
+    var biz = (A.biz || '').trim(), place = (A.place || '').trim();
+    function fill(t) { return t.replace(/\{S\}/g, S).replace(/\{s\}/g, s).replace(/\{p\}/g, p); }
+
+    var img = '';
+    if (person) {
+      img += 'Use the attached photo as the identity reference. Keep the person\'s face, facial structure, skin tone, natural skin texture, age and body exactly as they are. Do not smooth, slim, de-age or retouch.\n\n';
+      img += 'Create a realistic, candid photo that looks like a friend took it on a good phone camera. It should not look like AI, a studio shoot or a stock photo.\n\n';
+    } else {
+      img += 'Create a realistic, candid photo with no people in it. It should look like it was taken on a good phone camera, not like AI, a studio shoot or a stock photo.\n\n';
+    }
+    img += 'Setting: ' + set.s + (place ? ', in ' + place : '') + '.\n';
+    var an = /^[aeiou]/i.test(biz) ? 'an ' : 'a ';
+    if (biz) img += 'Business: ' + (person ? 'this person works as ' : 'this is the workspace of ') + an + biz + '. Include one or two small, believable details from that work.\n';
+    img += (person ? 'Moment: ' + fill(act.s) : 'In frame: ' + act.sn) + '.\n';
+    img += 'Light: ' + lt.s + ', natural and flattering, never orange or blue on skin.\n';
+    img += 'Mood: ' + vb.s + '.\n';
+    if (person) {
+      img += 'Wardrobe: ' + noun + ' is wearing ' + find(WARDROBE[A.who], A.wardrobe).s + '.\n';
+      img += 'Hair: ' + find(HAIR[A.who], A.hair).s + '.\n';
+    }
+    img += 'Camera: about a 35 to 50mm lens, gentle background blur, true-to-life color, ' + (person ? 'real skin texture and soft natural shadows' : 'real surface texture and soft natural shadows') + '.\n';
+    img += 'Format: ' + fm.s + '.\n';
+    img += 'Avoid: ' + (person ? 'plastic or airbrushed skin, posed eye contact with the camera, extra fingers, distorted hands, ' : 'over-styled staging, perfect symmetry, ') + 'text, logos, watermarks, studio lighting.';
+
+    var anim = 'Animate this photo into a short, natural clip. ' + (person ? act.a : act.an) + ' Keep every movement small and realistic. No zoom, no fast camera moves, no cuts. Keep ' + (person ? 'the face and body exactly the same as the photo. ' : 'everything in the scene the same as the photo. ') + 'Length about 5 seconds, ' + A.format + ' frame, smooth enough to loop.';
+
+    return { img: img, anim: anim };
+  }
+
+  function result() {
+    progress(true);
+    store.set('broll-builder', A);
+    var person = A.who !== 'none';
+    var pr = prompts();
+    var chips = [find(WHO, A.who).t, A.biz, A.place, find(SETTING, A.setting).t, (A.who === 'none' ? find(ACTION, A.action).tn : find(ACTION, A.action).t), find(LIGHT, A.light).t, find(VIBE, A.vibe).t, find(FORMAT, A.format).t];
+    var h = '';
+    h += '<p class="step-label">Your prompts are ready</p>';
+    h += '<h2>Copy, paste, <em>create</em>.</h2>';
+    h += '<div class="summary">' + chips.filter(Boolean).map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>';
+    h += '<div class="before"><p class="lbl">Before you start</p><ol>';
+    h += '<li>Open your image tool (for example, Nano Banana inside Higgsfield).</li>';
+    h += person ? '<li>Upload one clear, well-lit selfie. Face the camera, no filters, no sunglasses.</li>' : '<li>No photo needed for this one.</li>';
+    h += '<li>Paste the photo prompt below exactly as written.</li></ol></div>';
+
+    h += '<div class="pbox"><p class="lbl">Step 1 &middot; Photo prompt</p><p class="tool">Paste into your image tool</p><pre id="p1">' + esc(pr.img) + '</pre><button type="button" class="btn copy" data-t="p1">Copy photo prompt</button></div>';
+    h += '<div class="pbox"><p class="lbl">Step 2 &middot; Motion prompt</p><p class="tool">Upload the photo you like best to your video tool (for example, Kling inside Higgsfield), then paste this</p><pre id="p2">' + esc(pr.anim) + '</pre><button type="button" class="btn copy" data-t="p2">Copy motion prompt</button></div>';
+
+    h += '<div class="tips"><p class="lbl">Tips for great results</p><ul>';
+    h += '<li>Make 2 to 4 photos and keep the one that looks most like you.</li>';
+    h += '<li>Check hands, faces and any text before you animate.</li>';
+    h += '<li>Build a few different scenes so your videos have variety.</li></ul></div>';
+
+    h += '<div class="again-row"><button type="button" class="btn ghost" id="edit">&larr; Change an answer</button><button type="button" class="btn ghost" id="again">Build another scene</button></div>';
+    var st = document.getElementById('stage');
+    st.innerHTML = h;
+
+    st.querySelectorAll('.copy').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var pre = document.getElementById(btn.getAttribute('data-t'));
+        var label = btn.textContent;
+        function flash() { btn.textContent = 'Copied'; btn.classList.add('ok'); setTimeout(function () { btn.textContent = label; btn.classList.remove('ok'); }, 1800); }
+        function select() { var r = document.createRange(); r.selectNodeContents(pre); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); btn.textContent = 'Selected, now press copy'; setTimeout(function () { btn.textContent = label; }, 2500); }
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(pre.textContent).then(flash, select);
+          else select();
+        } catch (e) { select(); }
+      });
+    });
+    document.getElementById('edit').addEventListener('click', function () { i = steps.length - 1; render(); top(); });
+    document.getElementById('again').addEventListener('click', function () {
+      var keep = { who: A.who, biz: A.biz, place: A.place, wardrobe: A.wardrobe, hair: A.hair, format: A.format };
+      A = keep; build(); i = 2; store.set('broll-builder', A); render(); top();
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
