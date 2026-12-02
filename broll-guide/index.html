@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Film Your Own B-Roll</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&family=Playfair+Display:ital,wght@0,800;0,900;1,800&display=swap">
+<style>
+/* Layout: one calm cream column, read top to bottom like a magazine how-to, with one pink poster band for the shot list */
+:root {
+  --cream: #FBF3EE;
+  --espresso: #1E1714;
+  --pink: #E6197E;
+  --orange: #F26B21;
+  --sand: #E6D5C3;
+  --blush: #F9DADB;
+  --bg: var(--cream);
+  --fg: var(--espresso);
+  --muted: #5E4F47;
+  --card: #FFFFFF;
+  --line: var(--sand);
+  --tint: var(--blush);
+  --band-bg: var(--pink);
+  --band-fg: #FFFFFF;
+  --display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --body: "Outfit", "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1E1714; --fg: #FBF3EE; --muted: #CDBBAE; --card: #2A201C;
+    --line: #42342D; --tint: #3A2228; --band-bg: #B8115F; --band-fg: #FFFFFF;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1E1714; --fg: #FBF3EE; --muted: #CDBBAE; --card: #2A201C;
+  --line: #42342D; --tint: #3A2228; --band-bg: #B8115F; --band-fg: #FFFFFF;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--body); font-size: 17px; line-height: 1.6;
+}
+.wrap {
+  max-width: 680px; margin: 0 auto;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+h1, h2 { font-family: var(--display); font-weight: 900; line-height: 1.08; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.6rem, 11vw, 4.2rem); letter-spacing: -0.01em; }
+h2 { font-size: clamp(1.8rem, 7vw, 2.4rem); }
+h3 { font-family: var(--body); font-weight: 700; font-size: 1.08rem; margin: 0; }
+p { margin: 0; }
+.eyebrow {
+  font-weight: 700; font-size: 0.78rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted);
+}
+.pink { color: var(--pink); }
+
+.underline { position: relative; display: inline-block; white-space: nowrap; }
+.underline svg { position: absolute; left: -2%; bottom: -0.18em; width: 104%; height: 0.35em; overflow: visible; }
+
+/* Hero */
+.hero { padding-block: 3.2rem 2.4rem; display: grid; gap: 1.2rem; }
+.hero .lede { font-size: 1.2rem; max-width: 34ch; }
+.hero .what {
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem 1.2rem;
+  display: grid; gap: 0.3rem;
+}
+.hero .what strong { font-weight: 700; }
+.time { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chip {
+  font-size: 0.85rem; font-weight: 500; padding: 0.3rem 0.75rem; border-radius: 999px;
+  background: var(--tint); color: var(--fg);
+}
+
+/* Jump menu */
+nav.jump { border-top: 2px solid var(--orange); padding-block: 1rem 0.4rem; }
+nav.jump ol { list-style: none; padding: 0; margin: 0.6rem 0 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+nav.jump a {
+  display: inline-block; text-decoration: none; color: var(--fg); font-weight: 500; font-size: 0.92rem;
+  border: 1px solid var(--line); border-radius: 999px; padding: 0.35rem 0.85rem; background: var(--card);
+}
+nav.jump a:hover, nav.jump a:focus-visible { border-color: var(--pink); color: var(--pink); outline: none; }
+
+/* Steps */
+section.step { padding-block: 2.6rem; border-bottom: 1px solid var(--line); display: grid; gap: 1.2rem; scroll-margin-top: 1rem; }
+.step-head { display: grid; gap: 0.4rem; }
+.step-num { font-family: var(--display); font-style: italic; font-weight: 800; color: var(--pink); font-size: 1.15rem; }
+.intro { color: var(--muted); max-width: 58ch; }
+.tips { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; }
+.tips li { display: grid; grid-template-columns: 1.6rem 1fr; gap: 0.7rem; align-items: start; }
+.tips li > div { min-width: 0; display: grid; gap: 0.2rem; }
+.tick {
+  width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--tint); color: var(--pink);
+  display: grid; place-items: center; font-weight: 700; font-size: 0.85rem; margin-top: 0.1rem;
+}
+.tips p { color: var(--muted); }
+.how {
+  font-size: 0.92rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  padding: 0.6rem 0.8rem; color: var(--fg); margin-top: 0.3rem;
+}
+.how b { font-weight: 700; }
+
+/* Device toggle */
+.toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--card); width: fit-content; }
+.toggle button {
+  font: inherit; font-weight: 500; font-size: 0.95rem; border: 0; background: transparent; color: var(--fg);
+  padding: 0.4rem 1.1rem; border-radius: 999px; cursor: pointer;
+}
+.toggle button[aria-pressed="true"] { background: var(--espresso); color: var(--cream); }
+:root[data-theme="dark"] .toggle button[aria-pressed="true"] { background: var(--cream); color: var(--espresso); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .toggle button[aria-pressed="true"] { background: var(--cream); color: var(--espresso); } }
+.toggle button:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+
+/* Do / don't */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+@media (max-width: 520px) { .pair { grid-template-columns: 1fr; } }
+.pair > div { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; display: grid; gap: 0.4rem; align-content: start; }
+.pair .label { font-weight: 700; font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; }
+.pair .yes .label { color: var(--pink); }
+.pair .no .label { color: var(--muted); }
+.pair ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; }
+
+/* Shot list band */
+.band { background: var(--band-bg); color: var(--band-fg); }
+.band .wrap { padding-block: 3rem; display: grid; gap: 1.3rem; }
+.band .step-num { color: var(--band-fg); opacity: 0.85; }
+.band .intro { color: var(--band-fg); opacity: 0.92; }
+.progress { display: grid; gap: 0.5rem; }
+.progress-top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-weight: 500; }
+.progress-top strong { font-family: var(--display); font-weight: 900; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.bar { height: 10px; border-radius: 999px; background: rgba(255,255,255,0.28); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--orange); border-radius: 999px; transition: width .3s ease; }
+.shots { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.shot {
+  background: var(--card); color: var(--fg); border-radius: 12px; padding: 0.9rem 1rem;
+  display: grid; grid-template-columns: auto 1fr; gap: 0.8rem; align-items: start; cursor: pointer;
+}
+.shot input { appearance: none; -webkit-appearance: none; width: 1.5rem; height: 1.5rem; border: 2px solid var(--sand); border-radius: 6px; margin: 0.15rem 0 0; display: grid; place-items: center; cursor: pointer; background: var(--card); }
+.shot input:checked { background: var(--pink); border-color: var(--pink); }
+.shot input:checked::after { content: ""; width: 0.45rem; height: 0.8rem; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg) translate(-1px,-1px); }
+.shot input:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.shot > span { min-width: 0; display: grid; gap: 0.15rem; }
+.shot b { font-weight: 700; }
+.shot small { font-size: 0.92rem; color: var(--muted); line-height: 1.45; }
+.shot:has(input:checked) b { text-decoration: line-through; text-decoration-color: var(--pink); text-decoration-thickness: 2px; }
+.reset { justify-self: start; font: inherit; font-size: 0.9rem; font-weight: 500; background: transparent; color: var(--band-fg); border: 1px solid rgba(255,255,255,0.6); border-radius: 999px; padding: 0.35rem 0.9rem; cursor: pointer; }
+.reset:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.done-msg { font-family: var(--display); font-style: italic; font-weight: 800; font-size: 1.3rem; }
+
+/* Send */
+.send-steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 0.9rem; }
+.send-steps li { counter-increment: s; display: grid; grid-template-columns: 2rem 1fr; gap: 0.7rem; }
+.send-steps li::before { content: counter(s); font-family: var(--display); font-weight: 900; font-size: 1.4rem; color: var(--orange); line-height: 1.2; }
+.send-steps li > div { min-width: 0; }
+.note { background: var(--tint); border-radius: 12px; padding: 1rem 1.1rem; display: grid; gap: 0.3rem; }
+.note b { font-weight: 700; }
+
+footer { padding-block: 2.6rem 3.4rem; display: grid; gap: 0.6rem; }
+footer .sig { font-family: var(--display); font-weight: 900; font-size: 1.7rem; }
+footer .rule { height: 2px; background: var(--orange); width: 64px; }
+footer .caps { font-weight: 500; font-size: 0.78rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+
+a { color: var(--pink); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+html { scroll-behavior: smooth; }
+</style>
+</head>
+<body>
+
+<main>
+  <div class="wrap">
+    <header class="hero">
+      <p class="eyebrow">Your B-roll guide</p>
+      <h1>Film your own B-roll. It's <span class="pink underline">easy<svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7 C 20 2, 35 11, 52 6 S 82 3, 98 7" fill="none" stroke="#F26B21" stroke-width="4.5" stroke-linecap="round"/><circle cx="98" cy="7" r="3.2" fill="#F26B21"/></svg></span>.</h1>
+      <p class="lede">Your phone is all you need. Follow these six steps and you'll hand me clips that make your videos look polished and so you.</p>
+      <div class="what">
+        <p><strong>What is B-roll?</strong></p>
+        <p>It's the short, silent clips that play while you talk. Your hands at work, your space, your products, you smiling with a client. It shows people your world instead of just telling them about it.</p>
+      </div>
+      <div class="time" aria-label="At a glance">
+        <span class="chip">About 20 minutes</span>
+        <span class="chip">Just your phone</span>
+        <span class="chip">No editing needed</span>
+      </div>
+    </header>
+
+    <nav class="jump" aria-label="Steps">
+      <p class="eyebrow">Jump to a step</p>
+      <ol>
+        <li><a href="#prep">1. Get ready</a></li>
+        <li><a href="#settings">2. Phone settings</a></li>
+        <li><a href="#light">3. Light</a></li>
+        <li><a href="#steady">4. Steady shots</a></li>
+        <li><a href="#shots">5. Shot list</a></li>
+        <li><a href="#send">6. Send it</a></li>
+      </ol>
+    </nav>
+
+    <section class="step" id="prep">
+      <div class="step-head">
+        <span class="step-num">Step one</span>
+        <h2>Get ready in 5 minutes</h2>
+      </div>
+      <ul class="tips">
+        <li><span class="tick">✓</span><div><h3>Wipe your camera lens</h3><p>Use a soft cloth or the edge of your shirt. A smudgy lens makes everything look foggy, and it's the number one reason clips look "off."</p></div></li>
+        <li><span class="tick">✓</span><div><h3>Charge up and clear space</h3><p>Aim for at least 50% battery and a few gigabytes free. Video takes up room fast.</p></div></li>
+        <li><span class="tick">✓</span><div><h3>Turn on Do Not Disturb</h3><p>A call or a buzz in the middle of a clip ruins the shot.</p></div></li>
+        <li><span class="tick">✓</span><div><h3>Tidy what's in the frame</h3><p>Move cords, cups, bags and clutter out of sight. A clean background looks more expensive.</p></div></li>
+      </ul>
+    </section>
+
+    <section class="step" id="settings">
+      <div class="step-head">
+        <span class="step-num">Step two</span>
+        <h2>Set up your phone camera</h2>
+        <p class="intro">You only do this once. Pick your phone below.</p>
+      </div>
+      <div class="toggle" role="group" aria-label="Choose your phone">
+        <button type="button" id="btn-iphone" aria-pressed="true" data-device="iphone">iPhone</button>
+        <button type="button" id="btn-android" aria-pressed="false" data-device="android">Android</button>
+      </div>
+
+      <ul class="tips" data-for="iphone">
+        <li><span class="tick">1</span><div><h3>Hold your phone upright</h3><p>Film vertical (tall), the way you hold it to text. That's the shape for Reels, TikTok and Stories.</p></div></li>
+        <li><span class="tick">2</span><div><h3>Set the video quality</h3><p>Choose 4K at 30 fps. If your phone is low on space, 1080p HD at 30 fps is fine too.</p><p class="how"><b>Where:</b> Settings &rsaquo; Camera &rsaquo; Record Video</p></div></li>
+        <li><span class="tick">3</span><div><h3>Turn off HDR Video</h3><p>It can make clips look washed out or too bright once they're uploaded.</p><p class="how"><b>Where:</b> Settings &rsaquo; Camera &rsaquo; Record Video &rsaquo; HDR Video (off)</p></div></li>
+        <li><span class="tick">4</span><div><h3>Turn on the grid</h3><p>The lines help you keep things straight and centered.</p><p class="how"><b>Where:</b> Settings &rsaquo; Camera &rsaquo; Grid (on)</p></div></li>
+        <li><span class="tick">5</span><div><h3>Use plain "Video" mode at 1x</h3><p>Skip Cinematic, Portrait, Slo-mo and filters. Don't pinch to zoom. If you want a closer shot, walk closer.</p></div></li>
+        <li><span class="tick">6</span><div><h3>Lock your focus and brightness</h3><p>Before you hit record, press and hold on the screen where the action is until you see "AE/AF LOCK." Now it won't flicker or go blurry mid-clip.</p></div></li>
+      </ul>
+
+      <ul class="tips" data-for="android" hidden>
+        <li><span class="tick">1</span><div><h3>Hold your phone upright</h3><p>Film vertical (tall), the way you hold it to text. That's the shape for Reels, TikTok and Stories.</p></div></li>
+        <li><span class="tick">2</span><div><h3>Set the video quality</h3><p>Choose 4K (UHD) at 30 fps. If your phone is low on space, 1080p (FHD) at 30 fps is fine too.</p><p class="how"><b>Where:</b> open the Camera app, switch to Video, then tap the settings gear or the resolution label at the top</p></div></li>
+        <li><span class="tick">3</span><div><h3>Turn off HDR10+ video</h3><p>If your phone has it, switch it off. It can make clips look washed out once uploaded.</p><p class="how"><b>Where:</b> Camera settings &rsaquo; Advanced video options</p></div></li>
+        <li><span class="tick">4</span><div><h3>Turn on grid lines</h3><p>The lines help you keep things straight and centered.</p><p class="how"><b>Where:</b> Camera settings &rsaquo; Grid lines (or Composition guides)</p></div></li>
+        <li><span class="tick">5</span><div><h3>Use plain "Video" mode at 1x</h3><p>Skip Portrait video, slow motion and filters. Don't pinch to zoom. If you want a closer shot, walk closer.</p></div></li>
+        <li><span class="tick">6</span><div><h3>Lock your focus and brightness</h3><p>Before you hit record, tap and hold on the screen where the action is until you see a lock or "AE/AF locked." Now it won't flicker or go blurry mid-clip.</p></div></li>
+      </ul>
+    </section>
+
+    <section class="step" id="light">
+      <div class="step-head">
+        <span class="step-num">Step three</span>
+        <h2>Find good light</h2>
+        <p class="intro">Light matters more than the phone. Daylight is free and it's the prettiest light you've got.</p>
+      </div>
+      <div class="pair">
+        <div class="yes">
+          <span class="label">Do this</span>
+          <ul>
+            <li>Face a window, so the light hits you and your work</li>
+            <li>Film during the day, mid-morning or afternoon</li>
+            <li>Turn off overhead lights if the window is enough</li>
+            <li>Use a lamp beside you if the room is dim</li>
+          </ul>
+        </div>
+        <div class="no">
+          <span class="label">Skip this</span>
+          <ul>
+            <li>A bright window behind you (you'll turn into a shadow)</li>
+            <li>Harsh direct sun on faces</li>
+            <li>Mixing yellow lamps with blue daylight</li>
+            <li>Dark corners and moody rooms</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="step" id="steady">
+      <div class="step-head">
+        <span class="step-num">Step four</span>
+        <h2>Keep it steady and slow</h2>
+        <p class="intro">Shaky clips are the hardest thing to fix later. These four habits solve almost all of it.</p>
+      </div>
+      <ul class="tips">
+        <li><span class="tick">✓</span><div><h3>Two hands, elbows tucked in</h3><p>Hold the phone with both hands and keep your elbows against your body. Or rest the phone on a shelf, a stack of books, or a tripod if you have one.</p></div></li>
+        <li><span class="tick">✓</span><div><h3>Hold every clip for 10 seconds</h3><p>Count to ten slowly before you stop. Start recording 2 seconds before the action and keep going 2 seconds after. Short clips can't be used.</p></div></li>
+        <li><span class="tick">✓</span><div><h3>Move like a snail</h3><p>If you move the camera, glide slowly in one direction. Most of the time, keeping the phone still and letting the action happen is even better.</p></div></li>
+        <li><span class="tick">✓</span><div><h3>Film each moment three ways</h3><p>Wide (the whole scene), medium (you and what you're doing), and close-up (just your hands or the detail). That gives me lots to work with.</p></div></li>
+      </ul>
+    </section>
+  </div>
+
+  <section class="band" id="shots" aria-labelledby="shots-title">
+    <div class="wrap">
+      <div class="step-head">
+        <span class="step-num">Step five</span>
+        <h2 id="shots-title">Your shot list</h2>
+        <p class="intro">Tick each one off as you film it. Your checks save on this phone, so you can come back later.</p>
+      </div>
+      <div class="progress" aria-live="polite">
+        <div class="progress-top"><span id="progress-label">Shots filmed</span><strong id="progress-count">0 of 12</strong></div>
+        <div class="bar"><i id="progress-bar"></i></div>
+      </div>
+      <ul class="shots" id="shot-list">
+        <li><label class="shot"><input type="checkbox" id="shot-1"><span><b>Your space, wide</b><small>Stand in a corner and film the whole room or work area. Hold it still for 10 seconds.</small></span></label></li>
+        <li><label class="shot"><input type="checkbox" id="shot-2"><span><b>Walking in the door</b><small>Prop the phone up and film yourself arriving, unlocking, or flipping the sign to "open."</small></span></label></li>
+        <li><label class="shot"><input type="checkbox" id="shot-3"><span><b>Setting up</b><small>Laying out tools, turning on the lights, pouring a coffee, opening your laptop.</small></span></label></li>
+        <li><label class="shot"><input type="checkbox" id="shot-4"><span><b>Your hands at work, close-up</b><small>The thing you're known for, filmed up close. This is usually the best clip of the day.</small></span></label></li>
+        <li><label class="shot"><input type="checkbox" id="shot-5"><span><b>You working, from the side</b><small>Prop the phone at chest height off to one side. Don't look at the camera. Just do your thing.</small></span></label></li>
+        <li><label class="shot"><input type="checkbox" id="shot-6"><span><b>Details and products</b><small>Your tools, products, logo, sign, or a shelf. Slowly slide the phone past them.</small></span></label></li>
+        <li><label class="shot"><input type="checkbox" id="shot-7"><span><b>With a client (ask first)</b><small>A handshake, a chat, a laugh. Get a quick "yes, you can film me" before you record anyone.</small></span></label></li>
+        <li><label class="shot"><input type="checkbox" id="shot-8"><span><b>Before and after</b><small>If your work has a result you can see, film the before and after from the same spot.</small></span></label></li>
+        <li><label class="shot"><input type="checkbox" id="shot-9"><span><b>You, looking at the camera</b><small>Look into the lens, smile, and give a small nod or wave. Three or four takes is perfect.</small></span></label></li>
+        <li><label class="shot"><input type="checkbox" id="shot-10"><span><b>A candid moment</b><small>Laughing, sipping your drink, writing a note, looking out the window. Real, not posed.</small></span></label></li>
+        <li><label class="shot"><input type="checkbox" id="shot-11"><span><b>Outside your place</b><small>Your storefront, building, street, or the view on your walk in.</small></span></label></li>
+        <li><label class="shot"><input type="checkbox" id="shot-12"><span><b>Wrapping up</b><small>Closing your laptop, turning off a light, locking up, or waving goodbye.</small></span></label></li>
+      </ul>
+      <p class="done-msg" id="done-msg" hidden>You did it. That's a full set. Now send it over.</p>
+      <button type="button" class="reset" id="reset-shots">Clear my checks</button>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="step" id="send">
+      <div class="step-head">
+        <span class="step-num">Step six</span>
+        <h2>Send me your clips</h2>
+        <p class="intro">Send the original files so they stay sharp. Texting videos shrinks them and makes them blurry.</p>
+      </div>
+      <ol class="send-steps">
+        <li><div><h3>Don't trim or edit anything</h3><p>Send the clips exactly as they are, extra seconds and all. I'll pick the best moments.</p></div></li>
+        <li><div><h3>Open the upload link I sent you</h3><p>It's a shared folder just for you. Open it on your phone and tap Upload (or the + button).</p></div></li>
+        <li><div><h3>Pick all your clips and upload</h3><p>Choose your videos from your Photos or Gallery. On iPhone, if it asks, choose "Actual Size" or "Original." Stay on Wi-Fi and keep the app open until it finishes.</p></div></li>
+        <li><div><h3>Send me a quick text</h3><p>Let me know they're in, and tell me anything I should know, like "clip 4 is my favorite."</p></div></li>
+      </ol>
+      <div class="note">
+        <b>Can't find your upload link?</b>
+        <p>Just reply to my last email or message and I'll send it again. No stress.</p>
+      </div>
+      <div class="pair">
+        <div class="yes">
+          <span class="label">Quick reminders</span>
+          <ul>
+            <li>No music playing in the background. I'll add music later.</li>
+            <li>No filters or effects. I'll color everything to match.</li>
+            <li>More is better. Extra clips never hurt.</li>
+          </ul>
+        </div>
+        <div class="no">
+          <span class="label">Please don't</span>
+          <ul>
+            <li>Text or WhatsApp the videos</li>
+            <li>Film people who haven't said yes</li>
+            <li>Worry about being perfect</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="rule" aria-hidden="true"></div>
+      <p class="sig">You've got this.</p>
+      <p class="caps">Practical AI. More human time.</p>
+    </footer>
+  </div>
+</main>
+
+<script>
+(function () {
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+
+  // Phone toggle
+  var buttons = document.querySelectorAll('.toggle button');
+  function showDevice(d) {
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.device === d)); });
+    document.querySelectorAll('[data-for]').forEach(function (el) { el.hidden = el.dataset.for !== d; });
+    store.set('broll-device', d);
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { showDevice(b.dataset.device); }); });
+  var savedDevice = store.get('broll-device');
+  if (!savedDevice && /android/i.test(navigator.userAgent)) savedDevice = 'android';
+  if (savedDevice) showDevice(savedDevice);
+
+  // Shot list
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('#shot-list input'));
+  var saved = {};
+  try { saved = JSON.parse(store.get('broll-shots') || '{}') || {}; } catch (e) { saved = {}; }
+  boxes.forEach(function (b) { b.checked = !!saved[b.id]; });
+  function update() {
+    var done = boxes.filter(function (b) { return b.checked; }).length;
+    document.getElementById('progress-count').textContent = done + ' of ' + boxes.length;
+    document.getElementById('progress-bar').style.width = (done / boxes.length * 100) + '%';
+    document.getElementById('done-msg').hidden = done !== boxes.length;
+    var s = {}; boxes.forEach(function (b) { if (b.checked) s[b.id] = 1; });
+    store.set('broll-shots', JSON.stringify(s));
+  }
+  boxes.forEach(function (b) { b.addEventListener('change', update); });
+  document.getElementById('reset-shots').addEventListener('click', function () {
+    boxes.forEach(function (b) { b.checked = false; }); update();
+  });
+  update();
+})();
+</script>
+</body>
+</html>
